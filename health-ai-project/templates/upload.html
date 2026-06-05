@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Scanner - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link active">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="container upload-scanner-container">
+                <div>
+                    <h1 class="header-title">Prescription & lab OCR scanner</h1>
+                    <p class="subtitle">Upload a handwritten or printed prescription image. EasyOCR extracts text and our parser structures medicines, symptoms, and clinical details.</p>
+                </div>
+
+                {% if ocr_error %}
+                <div class="flash-error">⚠️ {{ ocr_error }}</div>
+                {% endif %}
+
+                {% with messages = get_flashed_messages(category_filter=['error']) %}
+                  {% if messages %}
+                    {% for message in messages %}
+                      <div class="flash-error">⚠️ {{ message }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <div class="card" id="upload-card">
+                    <h2>📤 Upload medical file</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Choose a category and select your prescription image to run OCR analysis.</p>
+                    
+                    <form method="POST" action="{{ url_for('upload_prescription') }}" enctype="multipart/form-data" id="upload-form">
+                        <div class="form-grid" style="margin-bottom: 1.5rem;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="upload_type">Upload type / category</label>
+                                <select id="upload_type" name="upload_type" class="form-control">
+                                    <option value="Hospital/Clinic Prescription">🏢 Hospital/clinic prescription</option>
+                                    <option value="Lab Report">🔬 Lab report</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                            <span class="upload-icon">📄</span>
+                            <div style="font-weight: 700; font-size: 1.1rem; color: #fff;">Drag file here or click to browse</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);">Supports PNG, JPG, JPEG (max 10MB)</div>
+                            <input type="file" id="file-input" name="prescription_file" accept="image/png,image/jpeg,image/jpg" style="display: none;" onchange="showScanningAndSubmit(this)">
+                        </div>
+                    </form>
+
+                    <div class="upload-processing-banner" id="inline-processing-banner">
+                        <span class="upload-processing-dot"></span>
+                        <span class="processing-text-cycle" id="processing-status-text">Processing prescription with ai</span>
+                    </div>
+
+                    <div class="progress-bar-container" id="progress-container" style="display: none; max-width: 100%; margin-top: 1rem;">
+                        <div style="width: 100%; height: 6px; background: rgba(255, 255, 255, 0.05); border-radius: 3px; overflow: hidden;">
+                            <div class="progress-fill" id="progress-fill" style="width: 30%; animation: scanningPulse 1.8s infinite;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card ocr-results" id="results-card" {% if ocr_result %}style="display:block;"{% else %}style="display:none;"{% endif %}>
+                    <h2>🧬 OCR extraction report</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;" id="res-subtitle">Review dynamically parsed results from your upload {% if confidence_score %}(confidence score: <strong style="color: #6ee7b7;">{{ confidence_score }}%</strong>){% endif %}, then import into your pending vault.</p>
+                    
+                    <div class="ocr-result-item" style="margin-bottom: 1.5rem;" id="preview-container">
+                        <div class="parse-detail-label" style="margin-bottom: 10px; font-weight: 600;">Uploaded image preview</div>
+                        <div class="glass-preview-card">
+                            <img src="{{ image_url or '' }}" alt="Scanned medical prescription displayed in a glass preview card on a clean interface with extracted medication and doctor details" id="preview-img">
+                        </div>
+                    </div>
+
+                    <div class="ocr-result-item" style="margin-bottom: 1.5rem;">
+                        <div class="parse-detail-label" style="margin-bottom: 10px; font-weight: 600;">Extracted prescription text</div>
+                        <div class="ocr-text-scroll" id="ocr-text-box">{% if highlighted_text %}{{ highlighted_text }}{% else %}{{ extracted_text|default('', true) }}{% endif %}</div>
+                    </div>
+
+                    <div class="ocr-result-item" style="margin-bottom: 1.5rem;">
+                        <div class="parse-detail-label" style="margin-bottom: 12px; font-weight: 600;">Parsed structured details</div>
+                        <div class="parse-cards-grid" id="structured-details-grid">
+                            {% if record_type == 'Lab Report' %}
+                                <div class="parse-detail-card" id="detail-card-hosp-lab">
+                                    <div class="parse-detail-label"><span class="parse-detail-icon">🔬</span> Laboratory</div>
+                                    <div class="parse-detail-value" id="val-lab-name">{{ lab_name or '' }}</div>
+                                </div>
+                                <div class="parse-detail-card" id="detail-card-doc-test">
+                                    <div class="parse-detail-label"><span class="parse-detail-icon">🧪</span> Test type</div>
+                                    <div class="parse-detail-value" id="val-test-type">{{ test_type or '' }}</div>
+                                </div>
+                            {% else %}
+                                <div class="parse-detail-card" id="detail-card-hosp-lab">
+                                    <div class="parse-detail-label"><span class="parse-detail-icon">🏥</span> Hospital / clinic</div>
+                                    <div class="parse-detail-value" id="val-hospital">{{ hospital or '' }}</div>
+                                </div>
+                                <div class="parse-detail-card" id="detail-card-doc-test">
+                                    <div class="parse-detail-label"><span class="parse-detail-icon">⚕️</span> Doctor</div>
+                                    <div class="parse-detail-value" id="val-doctor-name">{{ doctor_name or '' }}</div>
+                                </div>
+                                <div class="parse-detail-card" id="detail-card-spec">
+                                    <div class="parse-detail-label"><span class="parse-detail-icon">🩺</span> Specialization</div>
+                                    <div class="parse-detail-value" id="val-doctor-specialization">{{ doctor_specialization or '' }}</div>
+                                </div>
+                            {% endif %}
+                            <div class="parse-detail-card" id="detail-card-city">
+                                <div class="parse-detail-label"><span class="parse-detail-icon">📍</span> City</div>
+                                <div class="parse-detail-value" id="val-city">{{ city or '' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ocr-result-item ocr-entity-section" style="border-left: 3px solid #f59e0b; margin-bottom: 1.25rem;">
+                        <div class="parse-detail-label" style="font-weight: 600; margin-bottom: 10px;"><span class="parse-detail-icon">🤒</span> Symptoms / disease</div>
+                        <div class="badge-container" id="symptoms-container">
+                            {% for symp in symptoms %}
+                            <span class="tag-badge symptom">{{ symp }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="ocr-result-item ocr-entity-section" style="border-left: 3px solid #6ee7b7; margin-bottom: 1.25rem;">
+                        <div class="parse-detail-label" style="font-weight: 600; margin-bottom: 10px;"><span class="parse-detail-icon">💊</span> Medicines</div>
+                        <div class="badge-container" id="medicines-container">
+                            {% for med in medicines %}
+                            <span class="tag-badge medicine">{{ med }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="ocr-result-item ocr-entity-section" style="border-left: 3px solid #facc15; margin-bottom: 1.25rem;">
+                        <div class="parse-detail-label" style="font-weight: 600; margin-bottom: 10px;"><span class="parse-detail-icon">💊</span> Possible medicines</div>
+                        <div class="badge-container" id="possible-medicines-container">
+                            {% for med in possible_medicines %}
+                            <span class="tag-badge other" style="background: rgba(234, 179, 8, 0.12); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.25);">{{ med }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {% if other_terms %}
+                    <div class="ocr-result-item ocr-entity-section" style="border-left: 3px solid var(--text-muted); margin-bottom: 1.25rem;" id="other-terms-section">
+                        <div class="parse-detail-label" style="font-weight: 600; margin-bottom: 10px;"><span class="parse-detail-icon">🔬</span> Other terms</div>
+                        <div class="badge-container" id="other-terms-container">
+                            {% for term in other_terms %}
+                            <span class="tag-badge other">{{ term }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('save') }}" style="margin-top: 2.5rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 2rem;" id="import-form">
+                        <div style="font-size: 0.95rem; color: var(--text-primary); margin-bottom: 1.25rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                            <span>✍️</span> Verify & edit parsed clinical details
+                        </div>
+                        
+                        <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                            <div class="form-group">
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">Record type / category</label>
+                                <select id="res-record-type" name="record_type" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                                    <option value="Hospital Prescription" {% if record_type == 'Hospital Prescription' %}selected{% endif %}>🏢 Hospital prescription</option>
+                                    <option value="Clinic Prescription" {% if record_type == 'Clinic Prescription' %}selected{% endif %}>🏥 Clinic prescription</option>
+                                    <option value="Lab Report" {% if record_type == 'Lab Report' %}selected{% endif %}>🔬 Lab report</option>
+                                    <option value="Personal Health Note" {% if record_type == 'Personal Health Note' %}selected{% endif %}>📝 Personal health note</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group" id="res-hospital-group" {% if record_type in ['Lab Report', 'Personal Health Note'] %}style="display: none;"{% else %}style="display: block;"{% endif %}>
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);" id="res-hospital-label">Hospital / clinic</label>
+                                <input type="text" id="res-hospital" name="hospital" value="{{ hospital or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                            
+                            <div class="form-group" id="res-doctor-group" {% if record_type in ['Lab Report', 'Personal Health Note'] %}style="display: none;"{% else %}style="display: block;"{% endif %}>
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">Doctor name</label>
+                                <input type="text" id="res-doctor-name" name="doctor_name" value="{{ doctor_name or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                            
+                            <div class="form-group" id="res-specialization-group" {% if record_type in ['Lab Report', 'Personal Health Note'] %}style="display: none;"{% else %}style="display: block;"{% endif %}>
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">Specialization</label>
+                                <input type="text" id="res-doctor-specialization" name="doctor_specialization" value="{{ doctor_specialization or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                            
+                            <div class="form-group" id="res-lab-group" {% if record_type == 'Lab Report' %}style="display: block;"{% else %}style="display: none;"{% endif %}>
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">Laboratory name</label>
+                                <input type="text" id="res-lab-name" name="lab_name" value="{{ lab_name or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                            
+                            <div class="form-group" id="res-test-group" {% if record_type == 'Lab Report' %}style="display: block;"{% else %}style="display: none;"{% endif %}>
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">Test type / panel</label>
+                                <input type="text" id="res-test-type" name="test_type" value="{{ test_type or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" style="font-size: 0.8rem; color: var(--text-muted);">City</label>
+                                <input type="text" id="res-city" name="city" value="{{ city or '' }}" class="form-control" style="background: rgba(255,255,255,0.04); color: #fff; border: 1px solid rgba(255,255,255,0.08);">
+                            </div>
+                        </div>
+                        
+                        <input type="hidden" id="res-medical-record" name="medical_record" value="{{ extracted_text|default('', true) }}">
+                        
+                        <div class="btn-container">
+                            <button type="submit" class="primary-btn">💾 Import into pending vault</button>
+                            <a href="{{ url_for('upload_prescription') }}" class="secondary-btn" style="text-decoration: none;">Discard</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="ai-modal" id="ai-processing-modal" aria-hidden="true" role="dialog" aria-labelledby="ai-modal-title">
+        <div class="ai-modal-backdrop"></div>
+        <div class="ai-modal-panel">
+            <div class="ai-modal-spinner" aria-hidden="true"></div>
+            <p class="ai-modal-title" id="ai-modal-title">Analyzing medical prescription...</p>
+            <p class="ai-modal-status processing-text-cycle" id="ai-modal-status">Processing prescription with ai</p>
+        </div>
+    </div>
+
+    <style>
+        @keyframes scanningPulse {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+    </style>
+
+    <script>
+        const processingMessages = [
+            'Processing prescription with ai',
+            'Running OpenCV noise preprocessing',
+            'Correcting text alignment skewing',
+            'Applying CLAHE local contrast scaling',
+            'Extracting semi-handwritten labels',
+            'Identifying symptoms and diseases',
+            'Extracting probable medicines and forms',
+            'Structuring clinical details'
+        ];
+        let messageIndex = 0;
+        let messageTimer = null;
+
+        function cycleProcessingText() {
+            const statusEl = document.getElementById('ai-modal-status');
+            const inlineEl = document.getElementById('processing-status-text');
+            messageIndex = (messageIndex + 1) % processingMessages.length;
+            const text = processingMessages[messageIndex];
+            if (statusEl) statusEl.textContent = text;
+            if (inlineEl) inlineEl.textContent = text;
+        }
+
+        function showOcrError(message) {
+            const dropZone = document.getElementById('drop-zone');
+            if (dropZone) dropZone.style.display = 'none';
+            
+            let errorCard = document.getElementById('ocr-error-card');
+            if (!errorCard) {
+                errorCard = document.createElement('div');
+                errorCard.id = 'ocr-error-card';
+                errorCard.className = 'card';
+                errorCard.style.borderLeft = '4px solid #f87171';
+                errorCard.style.marginTop = '1rem';
+                dropZone.parentNode.insertBefore(errorCard, dropZone.nextSibling);
+            }
+            
+            errorCard.innerHTML = `
+                <h3 style="color: #f87171; display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; font-size: 1.15rem; font-weight: 700;">
+                    <span>⚠️</span> OCR Scanning Failed
+                </h3>
+                <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.25rem;">${message}</p>
+                <div class="btn-container">
+                    <button type="button" class="primary-btn" onclick="retryUpload()" style="font-size: 0.9rem; padding: 10px 18px;">🔄 Retry Upload</button>
+                </div>
+            `;
+            errorCard.style.display = 'block';
+        }
+
+        function retryUpload() {
+            const errorCard = document.getElementById('ocr-error-card');
+            if (errorCard) errorCard.style.display = 'none';
+            
+            const dropZone = document.getElementById('drop-zone');
+            if (dropZone) dropZone.style.display = 'block';
+            
+            const fileInput = document.getElementById('file-input');
+            if (fileInput) fileInput.value = "";
+        }
+
+        function showScanningAndSubmit(input) {
+            if (!input.files || !input.files.length) return;
+
+            const file = input.files[0];
+            
+            // Client-side file validation (Security Improvement K)
+            const allowedExtensions = ['png', 'jpg', 'jpeg'];
+            const extension = file.name.split('.').pop().toLowerCase();
+            if (!allowedExtensions.includes(extension)) {
+                alert("Invalid file format. Please upload PNG, JPG, or JPEG.");
+                input.value = "";
+                return;
+            }
+            
+            // 10MB limit check
+            if (file.size > 10 * 1024 * 1024) {
+                alert("File size exceeds 10MB limit. Please upload a smaller image.");
+                input.value = "";
+                return;
+            }
+
+            // Remove any previous error cards
+            const errorCard = document.getElementById('ocr-error-card');
+            if (errorCard) errorCard.style.display = 'none';
+
+            const modal = document.getElementById('ai-processing-modal');
+            const dropZone = document.getElementById('drop-zone');
+            const banner = document.getElementById('inline-processing-banner');
+            const progress = document.getElementById('progress-container');
+            const resultsCard = document.getElementById('results-card');
+
+            if (modal) {
+                modal.classList.add('is-visible');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+            if (dropZone) dropZone.style.display = 'none';
+            if (banner) banner.classList.add('is-active');
+            if (progress) progress.style.display = 'block';
+            if (resultsCard) resultsCard.style.display = 'none';
+
+            messageIndex = 0;
+            messageTimer = setInterval(cycleProcessingText, 2000);
+
+            const formData = new FormData(input.form);
+            
+            // Set up AbortController for a 45 second timeout (Timeout Handling D)
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 180000);
+
+            fetch("{{ url_for('upload_prescription') }}", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                signal: controller.signal
+            })
+            .then(response => {
+                clearTimeout(timeoutId);
+                if (!response.ok) {
+                    throw new Error(`Server returned error status ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                clearInterval(messageTimer);
+                if (modal) modal.classList.remove('is-visible');
+                if (banner) banner.classList.remove('is-active');
+                if (progress) progress.style.display = 'none';
+
+                if (data.success) {
+                    renderOcrResults(data);
+                } else {
+                    showOcrError(data.error || "Failed to process prescription.");
+                }
+            })
+            .catch(error => {
+                clearInterval(messageTimer);
+                clearTimeout(timeoutId);
+                if (modal) modal.classList.remove('is-visible');
+                if (banner) banner.classList.remove('is-active');
+                if (progress) progress.style.display = 'none';
+
+                let msg = "An error occurred during upload.";
+                if (error.name === 'AbortError') {
+                    msg = "OCR processing timed out. The image may be too complex or large to process on CPU. Please try a smaller or pre-cropped image.";
+                } else if (error.message) {
+                    msg = error.message;
+                }
+                showOcrError(msg);
+            });
+        }
+
+        function renderOcrResults(data) {
+            const resultsCard = document.getElementById('results-card');
+            if (!resultsCard) return;
+            
+            // Populate preview image
+            const img = document.getElementById('preview-img');
+            if (img) img.src = data.image_url;
+            
+            // Populate raw text box
+            const textBox = document.getElementById('ocr-text-box');
+            if (textBox) textBox.innerHTML = data.highlighted_text || data.extracted_text;
+            
+            // Update structured text details (cards display)
+            const structuredGrid = document.getElementById('structured-details-grid');
+            if (structuredGrid) {
+                if (data.record_type === 'Lab Report') {
+                    structuredGrid.innerHTML = `
+                        <div class="parse-detail-card" id="detail-card-hosp-lab">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">🔬</span> Laboratory</div>
+                            <div class="parse-detail-value" id="val-lab-name">${data.lab_name || ''}</div>
+                        </div>
+                        <div class="parse-detail-card" id="detail-card-doc-test">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">🧪</span> Test type</div>
+                            <div class="parse-detail-value" id="val-test-type">${data.test_type || ''}</div>
+                        </div>
+                        <div class="parse-detail-card" id="detail-card-city">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">📍</span> City</div>
+                            <div class="parse-detail-value" id="val-city">${data.city || ''}</div>
+                        </div>
+                    `;
+                } else {
+                    structuredGrid.innerHTML = `
+                        <div class="parse-detail-card" id="detail-card-hosp-lab">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">🏥</span> Hospital / clinic</div>
+                            <div class="parse-detail-value" id="val-hospital">${data.hospital || ''}</div>
+                        </div>
+                        <div class="parse-detail-card" id="detail-card-doc-test">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">⚕️</span> Doctor</div>
+                            <div class="parse-detail-value" id="val-doctor-name">${data.doctor_name || ''}</div>
+                        </div>
+                        <div class="parse-detail-card" id="detail-card-spec">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">🩺</span> Specialization</div>
+                            <div class="parse-detail-value" id="val-doctor-specialization">${data.doctor_specialization || ''}</div>
+                        </div>
+                        <div class="parse-detail-card" id="detail-card-city">
+                            <div class="parse-detail-label"><span class="parse-detail-icon">📍</span> City</div>
+                            <div class="parse-detail-value" id="val-city">${data.city || ''}</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Populate badging sections
+            const sympCont = document.getElementById('symptoms-container');
+            if (sympCont) {
+                sympCont.innerHTML = data.symptoms.map(s => `<span class="tag-badge symptom">${s}</span>`).join('');
+            }
+            const medCont = document.getElementById('medicines-container');
+            if (medCont) {
+                medCont.innerHTML = data.medicines.map(m => `<span class="tag-badge medicine">${m}</span>`).join('');
+            }
+            const posMedCont = document.getElementById('possible-medicines-container');
+            if (posMedCont) {
+                posMedCont.innerHTML = data.possible_medicines.map(pm => `<span class="tag-badge other" style="background: rgba(234, 179, 8, 0.12); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.25);">${pm}</span>`).join('');
+            }
+            
+            const otherTermsSection = document.getElementById('other-terms-section');
+            const otherTermsCont = document.getElementById('other-terms-container');
+            if (otherTermsSection && otherTermsCont) {
+                if (data.other_terms && data.other_terms.length > 0) {
+                    otherTermsCont.innerHTML = data.other_terms.map(t => `<span class="tag-badge other">${t}</span>`).join('');
+                    otherTermsSection.style.display = 'block';
+                } else {
+                    otherTermsSection.style.display = 'none';
+                }
+            }
+            
+            // Populate editable verification form
+            const resRecType = document.getElementById('res-record-type');
+            if (resRecType) resRecType.value = data.record_type;
+            
+            const resHospital = document.getElementById('res-hospital');
+            if (resHospital) resHospital.value = data.hospital || '';
+            
+            const resDoctorName = document.getElementById('res-doctor-name');
+            if (resDoctorName) resDoctorName.value = data.doctor_name || '';
+            
+            const resDoctorSpecialization = document.getElementById('res-doctor-specialization');
+            if (resDoctorSpecialization) resDoctorSpecialization.value = data.doctor_specialization || '';
+            
+            const resLabName = document.getElementById('res-lab-name');
+            if (resLabName) resLabName.value = data.lab_name || '';
+            
+            const resTestType = document.getElementById('res-test-type');
+            if (resTestType) resTestType.value = data.test_type || '';
+            
+            const resCity = document.getElementById('res-city');
+            if (resCity) resCity.value = data.city || '';
+            
+            const resMedRec = document.getElementById('res-medical-record');
+            if (resMedRec) resMedRec.value = data.extracted_text;
+            
+            // Populate dynamic real confidence score
+            const subtitle = document.getElementById('res-subtitle');
+            if (subtitle) {
+                subtitle.innerHTML = `Review dynamically parsed results from your upload (confidence score: <strong style="color: #6ee7b7;">${data.confidence_score}% Match</strong>), then import into your pending vault.`;
+            }
+            
+            // Show results card
+            resultsCard.style.display = 'block';
+            
+            // Run manual correction toggles
+            const selectEl = document.getElementById('res-record-type');
+            if (selectEl) selectEl.dispatchEvent(new Event('change'));
+            
+            // Scroll to the card nicely
+            resultsCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function setupRecordTypeToggle() {
+            const selectEl = document.getElementById('res-record-type');
+            if (!selectEl) return;
+            
+            const hospGroup = document.getElementById('res-hospital-group');
+            const docGroup = document.getElementById('res-doctor-group');
+            const specGroup = document.getElementById('res-specialization-group');
+            const labGroup = document.getElementById('res-lab-group');
+            const testGroup = document.getElementById('res-test-group');
+            
+            function toggleFields() {
+                const val = selectEl.value;
+                if (val === 'Lab Report') {
+                    if (hospGroup) hospGroup.style.display = 'none';
+                    if (docGroup) docGroup.style.display = 'none';
+                    if (specGroup) specGroup.style.display = 'none';
+                    if (labGroup) labGroup.style.display = 'block';
+                    if (testGroup) testGroup.style.display = 'block';
+                } else if (val === 'Personal Health Note') {
+                    if (hospGroup) hospGroup.style.display = 'none';
+                    if (docGroup) docGroup.style.display = 'none';
+                    if (specGroup) specGroup.style.display = 'none';
+                    if (labGroup) labGroup.style.display = 'none';
+                    if (testGroup) testGroup.style.display = 'none';
+                } else {
+                    if (hospGroup) hospGroup.style.display = 'block';
+                    if (docGroup) docGroup.style.display = 'block';
+                    if (specGroup) specGroup.style.display = 'block';
+                    if (labGroup) labGroup.style.display = 'none';
+                    if (testGroup) testGroup.style.display = 'none';
+                    
+                    const label = document.getElementById('res-hospital-label');
+                    if (label) {
+                        label.textContent = val === 'Clinic Prescription' ? 'Clinic Name' : 'Hospital Name';
+                    }
+                }
+            }
+            
+            selectEl.addEventListener('change', toggleFields);
+            toggleFields();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupRecordTypeToggle();
+
+            const ocrResult = {{ ocr_result|default({}, true)|tojson }};
+            if (ocrResult) {
+                const modal = document.getElementById('ai-processing-modal');
+                if (modal) {
+                    modal.classList.remove('is-visible');
+                    modal.setAttribute('aria-hidden', 'true');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Insights - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link active">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Insights View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">Clinical AI Safety Insights</h1>
+                    <p class="subtitle">Automatic safety warnings and medical precaution alerts generated from your symptoms catalog history.</p>
+                </div>
+
+                {% if insights %}
+                <div class="card">
+                    <h2>⚠️ Critical Safety Warnings</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">The system has flags for these recurring symptoms. Please review the precautions below.</p>
+                    <div class="insight-container">
+                        {% for insight in insights %}
+                        <div class="insight-card" style="margin-bottom: 10px;">
+                            <div class="insight-msg">
+                                <span>🚨</span> {{ insight.message }} (Detected {{ insight.count }} times)
+                            </div>
+                            <div class="insight-prec" style="margin-top: 8px; font-size: 0.95rem;">
+                                🛡️ <strong>Recommended Precaution:</strong> {{ insight.precaution }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem; color: var(--secondary);">🛡️</span>
+                    <h2>No Medical Alerts Detected</h2>
+                    <p class="subtitle">All symptom logs indicate stable conditions. If you experience recurring symptoms, log them in detail on the Dashboard, and the system will run clinical algorithms to flag them here.</p>
+                    <div style="margin-top: 2rem;">
+                        <a href="{{ url_for('home') }}" class="primary-btn" style="text-decoration: none;">📊 Dashboard</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

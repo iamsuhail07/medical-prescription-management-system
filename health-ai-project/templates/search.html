@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Records - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link active">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Search View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">Search Clinical Database</h1>
+                    <p class="subtitle">Query your encrypted clinical records vault by symptoms, prescribed drugs, dates, or hospital facilities.</p>
+                </div>
+
+                <div class="card">
+                    <h2>🔍 Deep Search</h2>
+                    <form method="GET" action="{{ url_for('search') }}">
+                        <div class="search-container">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" name="q" class="search-input" placeholder="Type symptoms, medicines, clinics (e.g., 'fever', 'paracetamol', 'AIIMS')..." value="{{ query or '' }}" required>
+                        </div>
+                        <div class="btn-container">
+                            <button type="submit" class="primary-btn">Query Database</button>
+                        </div>
+                    </form>
+                </div>
+
+                {% if query %}
+                <div class="card">
+                    <h2>📋 Search Results for "{{ query }}"</h2>
+                    
+                    {% if results %}
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Found {{ results | length }} match{{ 'es' if (results | length) > 1 else '' }}. Matches are highlighted below.</p>
+                    
+                    <div class="results-list">
+                        {% for data in results %}
+                        <div class="record-item">
+                            <div class="record-info">
+                                <div class="record-date">
+                                    📅 Date: {{ data.date }} | 🔖 <strong>{{ data.record_type }}</strong>
+                                    {% if data.hospital and data.hospital != 'Unknown Facility' %}
+                                        | Facility: <strong>{{ data.hospital }}</strong>
+                                    {% endif %}
+                                </div>
+                                <div class="record-text highlightable" data-raw="{{ data.text }}">"{{ data.text }}"</div>
+                                
+                                <!-- Meta details conditional displays -->
+                                {% if data.record_type in ['Hospital Prescription', 'Clinic Prescription'] and (data.doctor_name or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.doctor_name %}
+                                    <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% elif data.record_type == 'Lab Report' and (data.test_type or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.test_type %}
+                                    <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                <div class="badge-container">
+                                    {% if data.symptoms %}
+                                        {% for symp in data.symptoms %}
+                                        <span class="tag-badge symptom">🤒 {{ symp }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                    
+                                    {% if data.medicines %}
+                                        {% for med in data.medicines %}
+                                        <span class="tag-badge medicine">💊 {{ med }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="text-align: center; padding: 2rem 0;">
+                        <span style="font-size: 2.5rem; display: block; margin-bottom: 1rem;">🔍</span>
+                        <p class="subtitle">No records found matching "{{ query }}". Try searching for different terms.</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Highlighting Script
+        document.addEventListener("DOMContentLoaded", function() {
+            const query = "{{ query or '' }}".toLowerCase().trim();
+            if (!query) return;
+
+            const textBlocks = document.querySelectorAll(".highlightable");
+            textBlocks.forEach(block => {
+                const rawText = block.getAttribute("data-raw") || "";
+                if (rawText.toLowerCase().includes(query)) {
+                    const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    block.innerHTML = `"${rawText.replace(regex, '<mark style="background: #0d9488; color: #fff; font-weight: bold; border-radius: 4px; padding: 2px 4px;">$1</mark>')}"`;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

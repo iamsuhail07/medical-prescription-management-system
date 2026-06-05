@@ -1,0 +1,86 @@
+{
+    "admin": {
+        "7c1e872a-05f1-4400-be22-f1c9d91167e6": {
+            "text": "fever \r\n",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "55f4ed9d-ba4f-4d55-bc11-3aea1dafd0fe": {
+            "text": "fever ",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "8688fb80-2e6f-4234-8c61-83f126755c49": {
+            "text": "fever",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "b253c198-9ba1-4d13-b0ad-63e033ee304a": {
+            "text": "cough",
+            "symptoms": [
+                "cough"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "9d02b3c0-c061-4c42-969a-50609836df22": {
+            "text": "fever",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "e6b0f391-f5a9-44f2-b5c2-cb92886bbb98": {
+            "text": "fever",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "18bd543b-8ec1-4c8a-ab92-46cf22a8f2bf": {
+            "text": "i ha ve fever \r\n",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        },
+        "d64eaae3-e9ea-4012-b53b-87a623c358f9": {
+            "text": "suhail os fever and given pracemtol \r\n",
+            "symptoms": [
+                "fever"
+            ],
+            "medicines": [
+                "paracetamol"
+            ],
+            "other_terms": [],
+            "is_saved": true,
+            "date": "02-05-2026"
+        }
+    }
+}

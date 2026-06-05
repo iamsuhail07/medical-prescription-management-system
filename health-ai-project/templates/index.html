@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link active">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard View -->
+        <main class="main-content">
+            <div class="container">
+                <!-- Welcome Banner -->
+                <div>
+                    <h1 class="header-title">Welcome Back, {{ current_user.full_name.split(' ')[0] }}!</h1>
+                    <p class="subtitle">Secure clinical workspace loaded with real-time entity recognition and database analytics.</p>
+                </div>
+
+                {% with messages = get_flashed_messages(category_filter=['success']) %}
+                  {% if messages %}
+                    {% for message in messages %}
+                      <div class="flash-success">{{ message }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                {% with messages = get_flashed_messages(category_filter=['error']) %}
+                  {% if messages %}
+                    {% for message in messages %}
+                      <div class="flash-error">{{ message }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <!-- Statistics Metrics Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon">📁</div>
+                        <div class="metric-value">{{ total_diseases }}</div>
+                        <div class="metric-title">Conditions</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">🏥</div>
+                        <div class="metric-value">{{ total_hospitals }}</div>
+                        <div class="metric-title">Facilities visited</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">💾</div>
+                        <div class="metric-value">{{ total_records_saved }}</div>
+                        <div class="metric-title">Saved records</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">⏳</div>
+                        <div class="metric-value">{{ pending_count }}</div>
+                        <div class="metric-title">Pending review</div>
+                    </div>
+                </div>
+
+                <!-- Ai health insights mini summary -->
+                <div class="card insight-mini-card">
+                    <h2>🧬 Ai health insights</h2>
+                    <p class="insight-summary-text">{{ health_summary }}</p>
+                    {% if insights %}
+                    <div class="insight-list">
+                        {% for item in insights %}
+                        <div class="insight-list-item">
+                            <strong>{{ item.symptom | capitalize }}</strong> — {{ item.message }}
+                            <div style="margin-top: 4px; font-size: 0.82rem; color: var(--medicine-text);">{{ item.precaution }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <a href="{{ url_for('insights') }}" class="secondary-btn" style="text-decoration: none; display: inline-flex;">View all insights →</a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Add/Edit Entry Form Card -->
+                <div class="card">
+                    <h2>✏️ {{ 'Update Medical Entry' if edit_id else 'Add New Medical Entry' }}</h2>
+                    <form method="POST" action="{{ url_for('save') }}">
+                        {% if edit_id %}
+                        <input type="hidden" name="record_id" value="{{ edit_id }}">
+                        {% endif %}
+                        
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="record_type">Record Category</label>
+                                <select id="record_type" name="record_type" class="form-control" onchange="toggleRecordTypeFields()">
+                                    <option value="Personal Health Note" {{ 'selected' if edit_record and edit_record.record_type == 'Personal Health Note' else '' }}>📝 Personal Health Note</option>
+                                    <option value="Hospital Prescription" {{ 'selected' if edit_record and edit_record.record_type == 'Hospital Prescription' else '' }}>🏢 Hospital Prescription</option>
+                                    <option value="Clinic Prescription" {{ 'selected' if edit_record and edit_record.record_type == 'Clinic Prescription' else '' }}>🏥 Clinic Prescription</option>
+                                    <option value="Lab Report" {{ 'selected' if edit_record and edit_record.record_type == 'Lab Report' else '' }}>🔬 Lab Report</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 10px;">
+                            <label class="form-label" for="medical_record">Clinical Notes / Patient Description</label>
+                            <textarea id="medical_record" class="search-input" name="medical_record" rows="4" 
+                                placeholder="Describe your physical symptoms, duration, or any medications taken (e.g. 'Have had a high fever and slight cough for two days. Took Paracetamol today.')" required>{{ edit_record.text if edit_record else '' }}</textarea>
+                        </div>
+
+                        <!-- Conditional Prescription Fields -->
+                        <div class="conditional-fields" id="fields-prescription">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label" for="hospital">Hospital / Clinic Name</label>
+                                    <input type="text" id="hospital" name="hospital" class="form-control" 
+                                        placeholder="e.g. GMC Jammu, AIIMS Delhi" 
+                                        value="{{ edit_record.hospital if edit_record and edit_record.record_type in ['Hospital Prescription', 'Clinic Prescription'] else '' }}">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="city-pres">City</label>
+                                    <input type="text" id="city-pres" name="city" class="form-control" 
+                                        placeholder="e.g. Jammu, Delhi" 
+                                        value="{{ edit_record.city if edit_record else '' }}">
+                                </div>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label" for="doctor_name">Doctor Name</label>
+                                    <input type="text" id="doctor_name" name="doctor_name" class="form-control" 
+                                        placeholder="e.g. Dr. Aman Sharma" 
+                                        value="{{ edit_record.doctor_name if edit_record else '' }}">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="doctor_specialization">Doctor Specialization</label>
+                                    <input type="text" id="doctor_specialization" name="doctor_specialization" class="form-control" 
+                                        placeholder="e.g. Cardiologist, General Physician" 
+                                        value="{{ edit_record.doctor_specialization if edit_record else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Conditional Lab Fields -->
+                        <div class="conditional-fields" id="fields-lab">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label" for="lab_name">Laboratory Name</label>
+                                    <input type="text" id="lab_name" name="lab_name" class="form-control" 
+                                        placeholder="e.g. Alpha Diagnostics, Lal PathLabs" 
+                                        value="{{ edit_record.lab_name if edit_record else '' }}">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="city-lab">City</label>
+                                    <input type="text" id="city-lab" name="city" class="form-control" 
+                                        placeholder="e.g. Jammu, Mumbai" 
+                                        value="{{ edit_record.city if edit_record else '' }}">
+                                </div>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label" for="test_type">Test Type / Panel</label>
+                                    <input type="text" id="test_type" name="test_type" class="form-control" 
+                                        placeholder="e.g. Complete Blood Count (CBC), Thyroid Profile" 
+                                        value="{{ edit_record.test_type if edit_record else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="btn-container">
+                            <button type="submit" class="primary-btn">
+                                🚀 {{ 'Update Entry' if edit_id else 'Analyze & Submit Entry' }}
+                            </button>
+                            {% if edit_id %}
+                            <a href="{{ url_for('home') }}" class="secondary-btn" style="text-decoration: none; display: inline-flex; align-items: center;">Cancel</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Pending/Unsaved Analyzed Entries Card -->
+                {% if temp_records %}
+                <div class="card">
+                    <h2>⏳ Pending Clinical Records</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Review the AI's entity extraction below. Save them permanently to store in your folder catalog.</p>
+                    
+                    {% for rec_id, data in temp_records.items() %}
+                    <div class="record-item">
+                        <div class="record-info">
+                            <div class="record-date">
+                                🔖 Type: <strong>{{ data.record_type }}</strong> 
+                                {% if data.hospital and data.hospital != 'Unknown Facility' %}
+                                    | Facility: <strong>{{ data.hospital }}</strong>
+                                {% endif %}
+                                | Analyzed on {{ data.date }}
+                            </div>
+                            <div class="record-text">"{{ data.text }}"</div>
+                            
+                            <!-- Display conditional metadata previews -->
+                            {% if data.record_type in ['Hospital Prescription', 'Clinic Prescription'] and (data.doctor_name or data.city) %}
+                            <div class="meta-detail-grid" style="margin-top: 6px;">
+                                {% if data.doctor_name %}
+                                <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                {% endif %}
+                                {% if data.city %}
+                                <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                {% endif %}
+                            </div>
+                            {% elif data.record_type == 'Lab Report' and (data.test_type or data.city) %}
+                            <div class="meta-detail-grid" style="margin-top: 6px;">
+                                {% if data.test_type %}
+                                <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                {% endif %}
+                                {% if data.city %}
+                                <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+
+                            <div class="badge-container">
+                                {% if data.symptoms %}
+                                    {% for symp in data.symptoms %}
+                                    <span class="tag-badge symptom">🤒 {{ symp }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                                
+                                {% if data.medicines %}
+                                    {% for med in data.medicines %}
+                                    <span class="tag-badge medicine">💊 {{ med }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                                
+                                {% if data.other_terms %}
+                                    {% for term in data.other_terms %}
+                                    <span class="tag-badge other">🔬 {{ term }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="actions">
+                            <form method="POST" action="{{ url_for('save_to_permanent', record_id=rec_id) }}" style="display:inline;">
+                                <button type="submit" class="icon-btn save" title="Save to database">💾</button>
+                            </form>
+                            <a href="{{ url_for('home', edit_id=rec_id) }}" class="icon-btn" style="text-decoration:none;" title="Edit record">✏️</a>
+                            <form method="POST" action="{{ url_for('delete', record_id=rec_id) }}" style="display:inline;">
+                                <button type="submit" class="icon-btn delete" title="Discard record">🗑️</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Latest Medical Activity -->
+                {% if latest_activity %}
+                <div class="card recent-activity-card">
+                    <h2>📝 Recent activity</h2>
+                    <p class="subtitle" style="margin-bottom: 1rem;">Your latest saved clinical records at a glance.</p>
+                    <div class="latest-activity-list" style="margin-top: 1rem;">
+                        {% for data in latest_activity %}
+                        <div class="record-item" style="border-left: 3px solid var(--secondary); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;">
+                            <div class="record-info">
+                                <div class="record-date">
+                                    📅 Saved on {{ data.date }} | 🔖 <strong>{{ data.record_type }}</strong>
+                                    {% if data.hospital and data.hospital != 'Unknown Facility' %}
+                                        | Facility: <strong>{{ data.hospital }}</strong>
+                                    {% endif %}
+                                </div>
+                                <div class="record-text">"{{ data.text }}"</div>
+                                
+                                <!-- Meta details for saved latest activities -->
+                                {% if data.record_type in ['Hospital Prescription', 'Clinic Prescription'] and (data.doctor_name or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.doctor_name %}
+                                    <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% elif data.record_type == 'Lab Report' and (data.test_type or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.test_type %}
+                                    <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                <div class="badge-container">
+                                    {% if data.symptoms %}
+                                        {% for symp in data.symptoms %}
+                                        <span class="tag-badge symptom">🤒 {{ symp }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                    
+                                    {% if data.medicines %}
+                                        {% for med in data.medicines %}
+                                        <span class="tag-badge medicine">💊 {{ med }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <form method="POST" action="{{ url_for('delete', record_id=data.id) }}" style="display:inline;">
+                                    <button type="submit" class="icon-btn delete" title="Delete record">🗑️</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Conditional UI Input toggling scripts -->
+    <script>
+        function toggleRecordTypeFields() {
+            const select = document.getElementById("record_type");
+            const type = select.value;
+            
+            const pres = document.getElementById("fields-prescription");
+            const lab = document.getElementById("fields-lab");
+            
+            pres.classList.remove("active");
+            lab.classList.remove("active");
+            
+            // Remove validation requirements on hidden elements to allow clean submissions
+            document.getElementById("hospital").removeAttribute("required");
+            document.getElementById("lab_name").removeAttribute("required");
+            
+            if (type === "Hospital Prescription" || type === "Clinic Prescription") {
+                pres.classList.add("active");
+                // Synchronize require validators on visible forms
+                document.getElementById("hospital").setAttribute("required", "true");
+            } else if (type === "Lab Report") {
+                lab.classList.add("active");
+                // Synchronize require validators on visible forms
+                document.getElementById("lab_name").setAttribute("required", "true");
+            }
+        }
+        
+        // Execute on page load to configure edit values correctly
+        document.addEventListener("DOMContentLoaded", toggleRecordTypeFields);
+    </script>
+</body>
+</html>

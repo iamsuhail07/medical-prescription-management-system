@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ display_name }} - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link {{ 'active' if category == 'hospital' else '' }}">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link {{ 'active' if category == 'clinic' else '' }}">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link {{ 'active' if category == 'lab' else '' }}">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link {{ 'active' if category == 'personal' else '' }}">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Category Listing View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">
+                        {% if category == 'hospital' %}🏢 Hospital Prescriptions
+                        {% elif category == 'clinic' %}🏥 Clinic Prescriptions
+                        {% elif category == 'lab' %}🔬 Lab Reports
+                        {% else %}📝 Personal Health Notes
+                        {% endif %}
+                    </h1>
+                    <p class="subtitle">Access diagnostic reports, symptoms files, and facility activities under this category vault.</p>
+                </div>
+
+                {% if records %}
+                <div class="card">
+                    <h2>📋 Recorded Entries List</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Sorted in reverse chronological order.</p>
+                    
+                    <div class="category-records-list">
+                        {% for data in records %}
+                        <div class="record-item" style="border-left: 3px solid var(--secondary); margin-bottom: 1.25rem;">
+                            <div class="record-info">
+                                <div class="record-date">
+                                    📅 Saved on {{ data.date }}
+                                    {% if data.hospital and data.hospital != 'Unknown Facility' %}
+                                        | Facility: <strong>{{ data.hospital }}</strong>
+                                    {% endif %}
+                                </div>
+                                <div class="record-text">"{{ data.text }}"</div>
+                                
+                                <!-- Metadata grids depending on the record category -->
+                                {% if category in ['hospital', 'clinic'] and (data.doctor_name or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.doctor_name %}
+                                    <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% elif category == 'lab' and (data.test_type or data.city) %}
+                                <div class="meta-detail-grid">
+                                    {% if data.test_type %}
+                                    <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                    {% endif %}
+                                    {% if data.city %}
+                                    <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                <div class="badge-container">
+                                    {% if data.symptoms %}
+                                        {% for symp in data.symptoms %}
+                                        <span class="tag-badge symptom">🤒 {{ symp }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                    
+                                    {% if data.medicines %}
+                                        {% for med in data.medicines %}
+                                        <span class="tag-badge medicine">💊 {{ med }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="actions">
+                                <form method="POST" action="{{ url_for('delete', record_id=data.id) }}" style="display:inline;">
+                                    <!-- Backwards compatible dynamic category page redirects -->
+                                    <input type="hidden" name="redirect_target" value="category">
+                                    <button type="submit" class="icon-btn delete" title="Delete record">🗑️</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">🗂️</span>
+                    <h2>No Entries in Category</h2>
+                    <p class="subtitle">You do not have any saved entries under this clinical category. Create a new medical entry on the Dashboard to save records here.</p>
+                    <div style="margin-top: 2rem;">
+                        <a href="{{ url_for('home') }}" class="primary-btn" style="text-decoration: none;">📊 Dashboard</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

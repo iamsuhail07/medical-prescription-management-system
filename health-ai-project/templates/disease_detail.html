@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ disease_name }} Detail - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link active">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Detail View -->
+        <main class="main-content">
+            <div class="container">
+                <!-- Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                    <div>
+                        <h1 class="header-title">📁 Folder: {{ disease_name }}</h1>
+                        <p class="subtitle">Detailed breakdown of hospital visits, diagnoses, and treatments for {{ disease_name }}.</p>
+                    </div>
+                    <a href="{{ url_for('diseases') }}" class="secondary-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                        <span>⬅️</span> Back to Catalog
+                    </a>
+                </div>
+
+                <!-- AI Clinical Timeline Summarizer -->
+                <div class="card">
+                    <h2>🧬 Clinical Timeline Summarizer</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Select a timeframe below to query your SQLite health database and run the summary engine.</p>
+                    
+                    <div style="margin-bottom: 1.5rem; text-align: center;">
+                        <button id="btn-lifetime" onclick="fetchSummary('lifetime')" class="btn-summary active">Lifetime</button>
+                        <button id="btn-last_record" onclick="fetchSummary('last_record')" class="btn-summary">Last Visit</button>
+                        <button id="btn-last_30_days" onclick="fetchSummary('last_30_days')" class="btn-summary">Last 30 Days</button>
+                    </div>
+                    
+                    <div class="summary-panel" style="background: rgba(0, 0, 0, 0.25); margin: 0;">
+                        <div id="summary-text" class="summary-text" style="margin-top: 0;">
+                            Generating initial lifetime clinical summary...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nested Hospital Folders Tree View -->
+                <div class="card">
+                    <h2>🏥 Hospital-wise Records Organization</h2>
+                    <p class="subtitle" style="margin-bottom: 1.5rem;">Records grouped by the medical facility where the patient was treated.</p>
+                    
+                    <div class="tree-container">
+                        {% for hospital, records in hospital_groups.items() %}
+                        <div class="hospital-section" style="margin-bottom: 1rem;">
+                            <div class="hospital-header">
+                                🏢 {{ hospital }} <span style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">({{ records | length }} entry{{ 'ies' if (records | length) > 1 else '' }})</span>
+                            </div>
+                            
+                            <div class="tree-branch">
+                                {% for data in records %}
+                                <div class="tree-leaf">
+                                    <div class="record-item" style="margin-bottom: 0;">
+                                        <div class="record-info">
+                                            <div class="record-date">
+                                                📅 Visit Date: {{ data.date }} | 🔖 <strong>{{ data.record_type }}</strong>
+                                            </div>
+                                            <div class="record-text">"{{ data.text }}"</div>
+                                            
+                                            <!-- Sub-meta details -->
+                                            {% if data.record_type in ['Hospital Prescription', 'Clinic Prescription'] and (data.doctor_name or data.city) %}
+                                            <div class="meta-detail-grid">
+                                                {% if data.doctor_name %}
+                                                <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                                {% endif %}
+                                                {% if data.city %}
+                                                <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                                {% endif %}
+                                            </div>
+                                            {% elif data.record_type == 'Lab Report' and (data.test_type or data.city) %}
+                                            <div class="meta-detail-grid">
+                                                {% if data.test_type %}
+                                                <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                                {% endif %}
+                                                {% if data.city %}
+                                                <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                                {% endif %}
+                                            </div>
+                                            {% endif %}
+
+                                            <div class="badge-container">
+                                                {% if data.symptoms %}
+                                                    {% for symp in data.symptoms %}
+                                                    <span class="tag-badge symptom">🤒 {{ symp }}</span>
+                                                    {% endfor %}
+                                                {% endif %}
+                                                
+                                                {% if data.medicines %}
+                                                    {% for med in data.medicines %}
+                                                    <span class="tag-badge medicine">💊 {{ med }}</span>
+                                                    {% endfor %}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            fetchSummary('lifetime');
+        });
+
+        function fetchSummary(timeframe) {
+            const textElement = document.getElementById("summary-text");
+            textElement.innerHTML = "🧬 <em>Querying clinical logs & preparing summary context...</em>";
+            
+            const timeframes = ['lifetime', 'last_record', 'last_30_days'];
+            timeframes.forEach(tf => {
+                const btn = document.getElementById(`btn-${tf}`);
+                if (btn) {
+                    if (tf === timeframe) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                }
+            });
+
+            const category = "{{ disease_name }}";
+            fetch(`/api/summary/${encodeURIComponent(category)}?timeframe=${timeframe}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.summary) {
+                        textElement.innerHTML = "💬 " + data.summary;
+                    } else {
+                        textElement.innerText = "❌ Failed to load summary.";
+                    }
+                })
+                .catch(err => {
+                    textElement.innerText = "❌ Error occurred while fetching clinical data.";
+                });
+        }
+    </script>
+</body>
+</html>

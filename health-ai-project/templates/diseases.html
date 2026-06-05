@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diseases Folders - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link active">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Folders Grid View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">Clinical Disease Catalog</h1>
+                    <p class="subtitle">Your saved health records organized into folder hierarchies per diagnosed symptom or condition.</p>
+                </div>
+
+                {% if disease_folders %}
+                <div class="folders-grid" style="margin-top: 1rem;">
+                    {% for folder in disease_folders %}
+                    <div class="folder-card" onclick="window.location.href='{{ url_for('disease_detail', disease_name=folder.name) }}'">
+                        <div class="folder-title">
+                            <span>📁</span> {{ folder.name }}
+                        </div>
+                        <div class="folder-stats-list">
+                            <div class="folder-stat">
+                                <span>Hospital Visits</span>
+                                <strong>{{ folder.visit_count }}</strong>
+                            </div>
+                            <div class="folder-stat">
+                                <span>Unique Facilities</span>
+                                <strong>{{ folder.hospital_count }}</strong>
+                            </div>
+                            <div class="folder-stat">
+                                <span>Latest Visit</span>
+                                <strong>{{ folder.latest_visit }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; padding: 4rem 2rem;">
+                    <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem; animation: bounce 2s infinite;">📂</span>
+                    <h2>No Cataloged Conditions</h2>
+                    <p class="subtitle">Your saved folders list is currently empty. Head over to your Dashboard, submit medical entries, and save them permanently to generate disease folders!</p>
+                    <div style="margin-top: 2rem;">
+                        <a href="{{ url_for('home') }}" class="primary-btn" style="text-decoration: none;">📊 Dashboard</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

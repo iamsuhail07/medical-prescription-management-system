@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link active">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Profile View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">Personal Vault Profile</h1>
+                    <p class="subtitle">Manage credentials, review diagnostic metrics, and access active medication lists.</p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; flex-wrap: wrap;">
+                    <!-- User Account Metadata -->
+                    <div class="card" style="margin-bottom: 0;">
+                        <h2>👤 Account Details</h2>
+                        <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 12px;">
+                            <div style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
+                                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: upper;">Full Name</span>
+                                <div style="font-weight: 700; font-size: 1.05rem; color: #fff; margin-top: 2px;">{{ current_user.full_name }}</div>
+                            </div>
+                            <div style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px;">
+                                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: upper;">Email Address</span>
+                                <div style="font-weight: 700; font-size: 1.05rem; color: #fff; margin-top: 2px;">{{ current_user.email }}</div>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: upper;">Security Tier</span>
+                                <div style="font-weight: 700; font-size: 1.05rem; color: #6ee7b7; margin-top: 2px; display: flex; align-items: center; gap: 6px;">
+                                    🛡️ Encrypted Vault Active
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical Statistics -->
+                    <div class="card" style="margin-bottom: 0;">
+                        <h2>📊 Medical Activity</h2>
+                        <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 12px;">
+                            <div style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Total Records Saved</span>
+                                <strong style="font-size: 1.15rem; color: var(--secondary);">{{ stats.total_records }}</strong>
+                            </div>
+                            <div style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Active Disease Folders</span>
+                                <strong style="font-size: 1.15rem; color: var(--secondary);">{{ stats.total_diseases }}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">Hospitals Visited</span>
+                                <strong style="font-size: 1.15rem; color: var(--secondary);">{{ stats.total_hospitals }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Medications List -->
+                <div class="card">
+                    <h2>💊 Current & Prescribed Medications</h2>
+                    <p class="subtitle" style="margin-bottom: 1rem;">This list displays all medical prescriptions parsed by our AI models across your historical records.</p>
+                    
+                    {% if stats.medicines %}
+                    <div class="meds-grid">
+                        {% for med in stats.medicines %}
+                        <div class="med-pill">
+                            <span>⚕️</span> {{ med }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="text-align: center; padding: 2rem 0;">
+                        <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">💊</span>
+                        <p class="subtitle">No medicines found in your records.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

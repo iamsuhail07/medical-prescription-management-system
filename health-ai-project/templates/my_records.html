@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Records - Health AI System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-container">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">💚</span>
+                    <span class="brand-name">Health AI</span>
+                </div>
+                <nav>
+                    <div class="sidebar-header">Clinical Vault</div>
+                    <ul class="sidebar-menu">
+                        <li>
+                            <a href="{{ url_for('home') }}" class="menu-link">
+                                <span>📊</span> Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('insights') }}" class="menu-link">
+                                <span>🧬</span> AI Insights
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('search') }}" class="menu-link">
+                                <span>🔍</span> Search Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('upload_prescription') }}" class="menu-link">
+                                <span>📤</span> Upload Scanner
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('profile') }}" class="menu-link">
+                                <span>👤</span> Profile
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="sidebar-header">Medical History</div>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="{{ url_for('diseases') }}" class="submenu-link">
+                                📁 Conditions (Diseases)
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='hospital') }}" class="submenu-link">
+                                🏢 Hospital Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='clinic') }}" class="submenu-link">
+                                🏥 Clinic Records
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='lab') }}" class="submenu-link">
+                                🔬 Lab Reports
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('record_category', record_category='personal') }}" class="submenu-link">
+                                📝 Personal Notes
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">{{ current_user.full_name }}</div>
+                    <div class="profile-role">Authorized Patient</div>
+                </div>
+                <a href="{{ url_for('logout') }}" title="Logout" style="text-decoration: none; font-size: 1.2rem; margin-left: 8px;">
+                    🚪
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Records View -->
+        <main class="main-content">
+            <div class="container">
+                <div>
+                    <h1 class="header-title">My Saved Records</h1>
+                    <p class="subtitle">Access organized clinical records history, analyze category details, and filter logs.</p>
+                </div>
+
+                {% if grouped_records %}
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="record-search" class="search-input" placeholder="Search records by symptoms, medicines, or text..." oninput="filterRecords()">
+                </div>
+                
+                <p id="no-records-msg" style="display: none; color: var(--text-secondary); text-align: center; margin: 2rem 0; font-size: 1.1rem;">
+                    😔 No medical records match your search query.
+                </p>
+
+                <!-- Grouped Folders -->
+                <div class="grouped-records" id="records-container">
+                    {% for category, items in grouped_records.items() %}
+                    <div class="disease-section">
+                        <div onclick="toggleSummary('{{ category }}')" class="disease-header">
+                            📁 Category: {{ category }}
+                        </div>
+                        
+                        <!-- AI Summarization Panel -->
+                        <div id="summary-panel-{{ category }}" class="summary-panel" style="display: none;">
+                            <div style="margin-bottom: 1.5rem; text-align: center;">
+                                <button id="btn-{{ category }}-lifetime" onclick="fetchSummary('{{ category }}', 'lifetime')" class="btn-summary active">Lifetime</button>
+                                <button id="btn-{{ category }}-last_record" onclick="fetchSummary('{{ category }}', 'last_record')" class="btn-summary">Last Record</button>
+                                <button id="btn-{{ category }}-last_30_days" onclick="fetchSummary('{{ category }}', 'last_30_days')" class="btn-summary">Last 30 Days</button>
+                            </div>
+                            <div id="summary-text-{{ category }}" class="summary-text">
+                                Select a timeframe to generate summary.
+                            </div>
+                            <p style="text-align: center; margin-top: 15px; font-size: 0.75rem; color: var(--text-muted);">
+                                🧬 <em>Interactive Clinical Insight Engine (SQLite-Powered)</em>
+                            </p>
+                        </div>
+
+                        <!-- Records under folder -->
+                        <div class="card" style="margin-top: 10px;">
+                            <ul style="list-style-type: none; padding: 0; margin: 0;">
+                                {% for data in items %}
+                                <li class="record-item-li" 
+                                    data-text="{{ data.text }}" 
+                                    data-symptoms="{{ data.symptoms | default('') }}" 
+                                    data-medicines="{{ data.medicines | default('') }}"
+                                    style="margin-bottom: 12px; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">
+                                    <div style="flex-grow: 1;">
+                                        <div class="date-text" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
+                                            📅 Saved on {{ data.date }} | 🔖 <strong>{{ data.record_type }}</strong>
+                                            {% if data.hospital and data.hospital != 'Unknown Facility' %}
+                                                | Facility: <strong>{{ data.hospital }}</strong>
+                                            {% endif %}
+                                        </div>
+                                        <div class="raw-text" style="color: var(--text-primary); line-height: 1.5; font-size: 0.95rem;">{{ data.text }}</div>
+                                        
+                                        <!-- Meta-data items conditional rendering -->
+                                        {% if data.record_type in ['Hospital Prescription', 'Clinic Prescription'] and (data.doctor_name or data.city) %}
+                                        <div class="meta-detail-grid">
+                                            {% if data.doctor_name %}
+                                            <div class="meta-detail-item">⚕️ Doctor: <strong>{{ data.doctor_name }}</strong> {{ '(' ~ data.doctor_specialization ~ ')' if data.doctor_specialization else '' }}</div>
+                                            {% endif %}
+                                            {% if data.city %}
+                                            <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                            {% endif %}
+                                        </div>
+                                        {% elif data.record_type == 'Lab Report' and (data.test_type or data.city) %}
+                                        <div class="meta-detail-grid">
+                                            {% if data.test_type %}
+                                            <div class="meta-detail-item">🧪 Test Type: <strong>{{ data.test_type }}</strong></div>
+                                            {% endif %}
+                                            {% if data.city %}
+                                            <div class="meta-detail-item">📍 City: <strong>{{ data.city }}</strong></div>
+                                            {% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="actions">
+                                        <form method="POST" action="{{ url_for('delete', record_id=data.id) }}" style="display:inline;">
+                                            <button type="submit" class="icon-btn delete" title="Delete record">🗑️</button>
+                                        </form>
+                                    </div>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; padding: 3rem 2rem;">
+                    <span style="font-size: 3rem;">📁</span>
+                    <h2 style="justify-content: center; margin-top: 1rem; margin-bottom: 0.5rem;">No Records Found</h2>
+                    <p class="subtitle">Your saved clinical logs are empty. Head back to the Dashboard to create and save entries!</p>
+                    <div style="margin-top: 2rem;">
+                        <a href="{{ url_for('home') }}" class="primary-btn" style="text-decoration: none;">📊 Dashboard</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSummary(category) {
+            const panel = document.getElementById(`summary-panel-${category}`);
+            if (panel.style.display === "none") {
+                panel.style.display = "block";
+                const textVal = document.getElementById(`summary-text-${category}`).innerText;
+                if (textVal.includes("Select a timeframe")) {
+                    fetchSummary(category, 'lifetime');
+                }
+            } else {
+                panel.style.display = "none";
+            }
+        }
+
+        function fetchSummary(category, timeframe) {
+            const textElement = document.getElementById(`summary-text-${category}`);
+            textElement.innerHTML = "🧬 <em>Analyzing record database & generating context summary...</em>";
+            
+            // Manage Active Button States
+            const timeframes = ['lifetime', 'last_record', 'last_30_days'];
+            timeframes.forEach(tf => {
+                const btn = document.getElementById(`btn-${category}-${tf}`);
+                if (btn) {
+                    if (tf === timeframe) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                }
+            });
+
+            fetch(`/api/summary/${encodeURIComponent(category)}?timeframe=${timeframe}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.summary) {
+                        textElement.innerHTML = "💬 " + data.summary;
+                    } else {
+                        textElement.innerText = "❌ Failed to load summary.";
+                    }
+                })
+                .catch(err => {
+                    textElement.innerText = "❌ Error occurred while fetching clinical data.";
+                });
+        }
+
+        function filterRecords() {
+            const searchBox = document.getElementById('record-search');
+            if (!searchBox) return;
+            
+            const query = searchBox.value.toLowerCase().trim();
+            const sections = document.querySelectorAll('.disease-section');
+            let anySectionVisible = false;
+
+            sections.forEach(section => {
+                const items = section.querySelectorAll('.record-item-li');
+                let anyItemVisible = false;
+
+                items.forEach(item => {
+                    const rawText = item.getAttribute('data-text') || '';
+                    const symp = item.getAttribute('data-symptoms') || '';
+                    const meds = item.getAttribute('data-medicines') || '';
+                    
+                    const textContent = rawText.toLowerCase();
+                    const sympContent = symp.toLowerCase();
+                    const medsContent = meds.toLowerCase();
+
+                    const matches = textContent.includes(query) || sympContent.includes(query) || medsContent.includes(query);
+                    const textDiv = item.querySelector('.raw-text');
+
+                    if (matches) {
+                        item.style.display = 'flex';
+                        anyItemVisible = true;
+                        
+                        // Apply highlighting
+                        if (query.length > 0) {
+                            const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                            textDiv.innerHTML = rawText.replace(regex, '<mark style="background: #0d9488; color: #fff; font-weight: bold; border-radius: 4px; padding: 2px 4px;">$1</mark>');
+                        } else {
+                            textDiv.innerHTML = rawText; // reset
+                        }
+                    } else {
+                        item.style.display = 'none';
+                        textDiv.innerHTML = rawText; // reset
+                    }
+                });
+
+                if (anyItemVisible) {
+                    section.style.display = '';
+                    anySectionVisible = true;
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+
+            const msg = document.getElementById('no-records-msg');
+            if (anySectionVisible) {
+                msg.style.display = 'none';
+            } else {
+                msg.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
